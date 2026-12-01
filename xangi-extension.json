@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "id": "xangi-context",
+  "displayName": "xangi-context",
+  "version": "0.1.0",
+  "description": "xangiのモデル別・日別使用量と参考コスト、コンテキストを確認します。",
+  "entrypoint": "scripts/xangi-extension",
+  "runtime": {
+    "kind": "managed-http"
+  },
+  "permissions": [
+    "接続先xangiのセッション一覧と使用量を読み取り専用APIから取得",
+    "セッション名・モデル・使用量と観測時刻をworkspaceの.xangi-contextへ保存",
+    "選択したCodexセッションに対応するローカル実行記録を読み、指示・会話・ツール引数と出力の大きさと内容を表示（本文をDBへ複製しない）",
+    "親xangiと配下の個別接続の台帳から非secretな会話を自動検出し、Codex実行記録と各backendの使用量メタデータを読み取って、日別・モデル別・チャンネル別などの集計値をローカルDBへ保存",
+    "画面からの依頼時に親xangiの既定エージェントへモデルIDと公開料金・為替を渡して調査し、適用された変更案を拡張の保存領域へ書き込む"
+  ],
+  "setup": {
+    "instructions": "XANGI_SETUP.md"
+  },
+  "update": {
+    "prepare": {
+      "command": "./scripts/prepare-update",
+      "args": []
+    }
+  },
+  "ui": {
+    "capability": "xangi-context.read",
+    "path": "/ui"
+  },
+  "capabilities": [
+    {
+      "id": "xangi-context.read",
+      "protocol": "http",
+      "healthPath": "/health"
+    }
+  ]
+}

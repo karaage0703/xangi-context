@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>xangi-context</title><link rel="stylesheet" href="./style.css"><script src="./app.js" defer></script><script src="./analysis.js" defer></script><script src="./macro.js" defer></script></head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="topbar"><div class="brand-nav"><a id="home" class="button" href="/" hidden target="_top">xangiホーム</a><h1>xangi-context</h1></div><p id="connection" role="status" aria-live="polite">接続を確認しています</p><div class="actions"><label class="sr-only" for="theme">表示テーマ</label><select id="theme"><option value="system">端末設定</option><option value="light">ライト</option><option value="dark">ダーク</option></select><button id="refresh" type="button">再読み込み</button></div></header>
+<main id="main">
+  <p id="error" role="alert" hidden></p>
+  <noscript><p>この画面にはJavaScriptが必要です。</p></noscript>
+  <nav class="view-tabs" aria-label="表示範囲"><button id="view-macro" type="button" aria-pressed="true">全体</button><button id="view-sessions" type="button" aria-pressed="false">セッション</button></nav>
+  <section id="macro-view" aria-label="全体の使用量">
+    <div class="macro-filters"><label for="macro-period">期間<select id="macro-period"><option value="1">今日</option><option value="7" selected>7日</option><option value="30">30日</option><option value="90">90日</option><option value="all">全期間</option></select></label><label for="macro-day">日付で絞る<input id="macro-day" type="date"></label><button id="macro-clear" type="button">絞り込みを解除</button><button id="macro-drill" type="button" disabled>対象セッションを見る</button></div>
+    <section id="usage-coverage-panel" class="macro-panel"><h2>集計の取得状況</h2><p id="macro-status" role="status" class="muted">使用量を集計しています</p><p id="usage-coverage" class="muted"></p><p class="muted">登録件数・usage取得件数は全期間・全条件の集計です。usage記録なしには、未使用の会話も含まれます。利用ゼロや取得失敗とは断定しません。</p></section><p id="macro-selection" class="macro-selection" hidden></p>
+    <div class="macro-kpis"><div><span>延べ入力＋出力tokens</span><strong id="macro-total">—</strong></div><div><span>入力（cache含む）</span><strong id="macro-input">—</strong></div><div><span>出力</span><strong id="macro-output">—</strong></div><div><span>使用量報告</span><strong id="macro-requests">—</strong></div></div>
+    <p id="macro-cache" class="muted"></p>
+    <section class="macro-panel cost-panel" aria-label="参考コスト"><div class="cost-summary"><div><span>参考コスト（円換算）</span><strong id="macro-cost">—</strong></div><div><span>ローカルLLMの使用量</span><strong id="macro-local">—</strong><span>参考コスト 0円</span></div></div><p id="cost-exchange" class="muted"></p>
+      <div class="pricing-actions" id="pricing-actions" hidden>
+        <button id="pricing-update" type="button">AIで料金表を更新</button>
+        <span class="muted">親 xangi の既定エージェントで調査します。</span>
+        <span id="pricing-feedback" role="status"></span>
+      </div>
+      <dialog id="pricing-review" class="pricing-review" aria-labelledby="pricing-title">
+        <h2 id="pricing-title">料金表の更新</h2>
+        <p id="pricing-state" role="status"></p>
+        <div id="pricing-changes"></div>
+        <div class="pricing-actions">
+          <button id="pricing-close" type="button" autofocus>閉じる</button>
+          <button id="pricing-discard" type="button" hidden>変更案を破棄</button>
+          <button id="pricing-apply" type="button" hidden>適用</button>
+        </div>
+      </dialog>
+      <p id="cost-coverage" class="muted"></p><p class="muted">標準・短コンテキスト単価で換算した参考額です。実請求額ではありません。</p><details><summary>単価・計算条件・コンテキスト削減の実測方法</summary><p id="cost-source" class="muted"></p><p>円 / 100万tokens。取得したキャッシュ入力を通常入力から引いて計算します。キャッシュ未報告は通常入力として換算。長コンテキスト・速度・地域・cache write・ツール料金・税・為替・月額契約は含めません。過去分も下記の確認時点の単価で比較します。単価不明モデルは算出対象外、ローカルLLMは電力・機材費を含めず0円です。</p><div class="table-wrap"><table><thead><tr><th>モデル</th><th>入力</th><th>cache入力</th><th>出力</th></tr></thead><tbody id="cost-rates"></tbody></table></div><p>AGENTS.mdやスキルを減らした効果は、同じ条件で初回input_tokensを比較して確認します。この画面のスキル持越し量は推定で、差分実測や実際の料金配賦には代えられません。測定用のモデル呼び出しは自動実行しません。</p></details></section>
+    <section id="comparison-panel" class="macro-panel"><div class="section-heading"><h2>前期間との比較</h2><label for="comparison-dimension">内訳<select id="comparison-dimension"><option value="model">モデル</option><option value="agent">担当</option><option value="channel">チャンネル</option></select></label></div><p id="comparison-note" class="muted"></p><div class="table-wrap" tabindex="0" role="region" aria-label="前期間との比較。横にスクロールできます"><table class="comparison-table"><thead><tr><th scope="col">指標</th><th scope="col">選択期間</th><th scope="col">前期間</th><th scope="col">差</th></tr></thead><tbody id="comparison-totals"></tbody></table></div><p class="muted">内訳は両期間に記録のある入出力tokensの増加順、上位20件。片方にしか記録がない項目は末尾に表示します。</p><div class="table-wrap" tabindex="0" role="region" aria-label="内訳ごとの期間比較。横と縦にスクロールできます"><table class="comparison-table"><thead><tr><th scope="col">内訳</th><th scope="col">選択期間tokens</th><th scope="col">前期間tokens</th><th scope="col">tokens差</th><th scope="col">参考額（円）差</th></tr></thead><tbody id="comparison-changes"></tbody></table></div></section>
+    <section id="session-ranking-panel" class="macro-panel"><h2>会話別の消費量ランキング</h2><p id="session-ranking-note" class="muted"></p><div class="table-wrap" tabindex="0" role="region" aria-label="会話別の消費量。横と縦にスクロールできます"><table class="session-ranking-table"><thead><tr><th scope="col">会話</th><th scope="col">入出力tokens</th><th scope="col">参考額（円）</th><th scope="col">担当</th><th scope="col">チャンネル</th><th scope="col">最終使用日</th></tr></thead><tbody id="session-ranking"></tbody></table></div></section>
+    <section id="channel-panel" class="macro-panel" tabindex="-1"><div class="section-heading"><h2>チャンネル別の使用量・参考コスト</h2><label for="channel-metric">グラフの指標<select id="channel-metric"><option value="cost">参考コスト（cache割引込み）</option><option value="tokens">入出力tokens</option></select></label></div><div class="channel-layout"><div id="channel-chart" class="cost-chart" tabindex="0" role="region" aria-label="チャンネル別のモデル内訳。スクロールできます"></div><div class="table-wrap channel-table-scroll" tabindex="0" role="region" aria-label="チャンネル別の数値とモデル別費用。横と縦にスクロールできます"><table class="channel-cost-table"><thead><tr><th>チャンネル・経路</th><th>参考額（円）</th><th>入出力tokens</th><th>cache入力率と取得範囲</th><th>モデル別参考額（円）</th></tr></thead><tbody id="macro-channels"></tbody></table></div></div><p id="channel-coverage" class="muted"></p><p class="muted">usageに報告されたモデル・入力・出力・cacheから算出。API標準単価の参考換算で、月額契約の実請求額ではありません。</p></section>
+    <section id="optimization-panel" class="macro-panel"><div class="section-heading"><h2>根拠から調べる削減候補</h2></div><p class="muted">現在の条件の記録から作る調査候補です。削減額・品質は未実測。モデル変更や原文削除を自動実行しません。</p><div id="optimization-list"></div><p class="muted">考え方: <a href="https://developers.openai.com/api/docs/guides/cost-optimization" target="_blank" rel="noopener noreferrer">OpenAI Docs: Cost optimization</a> / <a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank" rel="noopener noreferrer">Prompt caching</a></p></section>
+    <section id="model-panel" class="macro-panel">
+      <div class="section-heading"><h2>モデル別の使用量・参考コスト</h2><label for="model-metric">グラフの指標<select id="model-metric"><option value="tokens">入出力トークン</option><option value="cost">参考コスト（円）</option></select></label></div>
+      <div class="channel-layout">
+        <div id="model-cost-chart" class="cost-chart" tabindex="0" role="region" aria-label="モデル別のグラフ。スクロールできます"></div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="モデル別の全件表"><table><thead><tr><th>モデル</th><th>入出力トークン</th><th>使用量報告</th><th>参考額（円）</th></tr></thead><tbody id="macro-models"></tbody></table></div>
+      </div>
+      <p class="muted">図は選択した指標の上位12件。表では単価未登録のモデルも確認でき、モデル名を選ぶと会話の内訳を表示します。</p>
+    </section>
+    <section id="model-detail" class="macro-panel" tabindex="-1" hidden><div class="section-heading"><h2 id="model-detail-title"></h2><button id="model-detail-clear" type="button">モデルの絞り込みを解除</button></div><p id="model-detail-note" class="muted"></p><div class="table-wrap"><table class="model-session-table"><thead><tr><th>用途・セッション（クリックで内訳）</th><th>担当</th><th>経路</th><th>入力＋出力</th><th>最終使用日</th></tr></thead><tbody id="model-sessions"></tbody></table></div></section>
+    <section class="macro-panel"><h2>記録上の保持量の構成</h2><div id="macro-composition" class="context-composition"></div><p id="composition-note" class="muted"></p></section>
+    <section class="macro-panel"><div class="section-heading"><h2>毎日の使用量</h2><label for="macro-metric">グラフ<select id="macro-metric"><option value="tokens">トークン</option><option value="cost">参考コスト（円）</option></select></label></div><div id="macro-legend" class="macro-legend"><span>入力（cache含む）</span><span>出力</span></div><div id="macro-chart"></div><details><summary>日別の数値を見る・日付で絞る</summary><div class="table-wrap"><table><thead><tr><th>日付（JST）</th><th>入力</th><th>出力</th><th>使用量報告</th><th>参考額（円）</th></tr></thead><tbody id="macro-days"></tbody></table></div></details></section>
+    <div class="macro-grid"><section id="agent-panel" class="macro-panel"><div class="section-heading"><h2>エージェント別の使用量・参考コスト</h2><label for="agent-metric">グラフの指標<select id="agent-metric"><option value="cost">参考コスト（cache込み）</option><option value="tokens">入出力tokens</option></select></label></div><div id="agent-chart" class="cost-chart" tabindex="0" role="region" aria-label="エージェント別のモデル内訳"></div><div class="table-wrap dimension-table-scroll" tabindex="0" role="region" aria-label="エージェント別の全件表。横と縦にスクロールできます"><table class="dimension-cost-table"><thead><tr><th>エージェント</th><th>参考額（円）</th><th>入出力tokens</th><th>セッション</th><th>モデル別参考額（円）</th></tr></thead><tbody id="macro-agents"></tbody></table></div><p id="agent-coverage" class="muted"></p></section><section id="workspace-panel" class="macro-panel"><div class="section-heading"><h2>ワークスペース別の使用量・参考コスト</h2><label for="workspace-metric">グラフの指標<select id="workspace-metric"><option value="cost">参考コスト（cache込み）</option><option value="tokens">入出力tokens</option></select></label></div><div id="workspace-chart" class="cost-chart" tabindex="0" role="region" aria-label="ワークスペース別のモデル内訳"></div><div class="table-wrap dimension-table-scroll" tabindex="0" role="region" aria-label="ワークスペース別の全件表。横と縦にスクロールできます"><table class="dimension-cost-table"><thead><tr><th>ワークスペース</th><th>参考額（円）</th><th>入出力tokens</th><th>セッション</th><th>モデル別参考額（円）</th></tr></thead><tbody id="macro-workspaces"></tbody></table></div><p id="workspace-coverage" class="muted"></p></section></div>
+    <section id="skill-panel" class="macro-panel"><div class="section-heading"><h2>スキル別の負荷・参考コスト</h2><label for="skill-metric">グラフの指標<select id="skill-metric"><option value="cost">本文保持量の入力コスト目安</option><option value="tokens">本文の持越し参考tokens</option><option value="related-cost">利用会話全体の参考費用（重複あり）</option></select></label></div><div class="channel-layout"><div id="skill-chart" class="cost-chart" tabindex="0" role="region" aria-label="スキル別のモデル内訳"></div><div class="table-wrap dimension-table-scroll" tabindex="0" role="region" aria-label="スキル別の全件表。横と縦にスクロールできます"><table class="skill-cost-table"><thead><tr><th>スキル</th><th>保持量の入力コスト目安</th><th>持越し参考tokens</th><th>利用会話全体の参考額（円）（重複あり）</th><th>読込候補</th><th>観測注入文字</th><th>単発注入の入力コスト目安</th><th>保持量のモデル別目安</th></tr></thead><tbody id="macro-skills"></tbody></table></div></div><p id="skill-coverage" class="muted"></p><p class="muted">スキル本文の保持量・単発注入量と、そのスキルを使った会話全体の費用は別です。本文の未取得・単価不明を0費用と扱わず、モデル変更や削減額の予測は行いません。行を選ぶと利用会話の全体usageへ絞り込みます。</p></section>
+    <div class="macro-grid">
+      <section class="macro-panel"><h2>ツール別</h2><p class="muted">出力量の多い順。行を選ぶと処理別の内訳も絞り込みます。</p><div class="table-wrap"><table><thead><tr><th>ツール</th><th>呼出</th><th>出力文字</th></tr></thead><tbody id="macro-tools"></tbody></table></div></section>
+
+      <section class="macro-panel"><h2>バックエンド別・取得範囲</h2><p class="muted">使用量は選択期間、登録数は全期間。記録なしは未取得。行を選ぶと絞り込み</p><div class="table-wrap"><table><thead><tr><th>バックエンド</th><th>入力＋出力</th><th>使用量あり</th><th>登録数</th></tr></thead><tbody id="macro-backends"></tbody></table></div></section>
+      <section class="macro-panel"><h2>コマンド候補</h2><p class="muted">実行引数から抽出したプログラム</p><div class="table-wrap"><table><thead><tr><th>プログラム</th><th>参照回数</th><th>セッション</th></tr></thead><tbody id="macro-commands"></tbody></table></div></section>
+    </div>
+    <details class="macro-coverage"><summary>集計範囲とスキルの数値の意味</summary><p>全backendの登録セッションから日時付きusageを集計します。Codexは対応するnative記録を優先し、共通記録と重複計上しません。ClaudeはmodelUsageがあれば補助モデルも含むモデル別内訳を採用。モデルは実行証跡・応答記録を使い、現在の設定モデルへ過去分をまとめません。実行時backendがない記録は集計対象外です。モデル不明は不明のままです。ターン合計とリクエスト単位は粒度が異なるため件数は使用量報告として表示します。</p><p>チャンネルは保存済みagentBindingKeyを優先し、ない古い記録はcontextKeyを使います。親が分からない古いDiscordスレッドは別行です。名称はxangiのチャンネル一覧、エージェント名は登録名・保存済み名称で解決します。Web自動実行にはfeed等を含み、記事数とモデル呼出数は一致しません。</p><p>スキル・ツール・コマンドの内訳はCodex記録が対象です。スキルの読み込み候補は、ツール引数のSKILL.md参照と、名前を持つ明示的なskillブロックから抽出します。利用可能スキルのカタログは読み込みとして数えません。複数ファイルの混在など、内容を分離できない場合は注入量を未取得とします。</p><p>持越し参考tokensは、観測できた読み込みテキストを後続の使用量イベントごとに数えたUTF-8バイト÷4の推定値です。圧縮でリセットします。実際の保持・剪定・再利用を完全に再現するものではなく、課金token量・因果配賦ではありません。</p><p>ツール・スキルで絞ると、それを使ったセッション全体の使用量を表示します。usageを返さないbackendや日時不明の累計を、日別の0として補うことはしません。</p></details>
+  </section>
+  <section id="session-view" hidden aria-label="セッション別の使用量"><div id="macro-session-filter" class="macro-session-filter" hidden><span></span><button id="macro-session-clear" type="button">全セッションに戻す</button></div>
+  <section class="summary" aria-label="セッションの概要"><div><span>取得済みセッション</span><strong id="count">—</strong></div><div><span>使用量を取得済み</span><strong id="measured">—</strong></div><div><span>使用率80%以上</span><strong id="high">—</strong></div></section>
+  <div class="workspace">
+    <section id="list-pane" aria-label="セッション一覧">
+      <div class="filters"><label for="search">セッションを検索</label><input id="search" type="search" placeholder="セッション名・モデル"><div class="filter-row"><label for="backend">バックエンド<select id="backend"><option value="">すべて</option></select></label><label for="lifecycle">状態<select id="lifecycle"><option value="">すべて</option><option value="open">作業中</option><option value="closed">完了</option></select></label></div><label for="sort">並び順<select id="sort"><option value="updated">最近の更新</option><option value="usage">使用率が高い順</option></select></label></div>
+      <p id="list-count" class="muted list-count"></p><div id="sessions"><p class="empty">セッションを読み込んでいます。</p></div><button id="more" type="button" hidden>さらに100件表示</button>
+    </section>
+    <section id="detail-pane" aria-label="セッションの詳細"><div id="empty-detail" class="empty"><h3>セッションを選択</h3><p>使用量と推移をここに表示します。</p></div>
+      <div id="detail" hidden>
+        <div class="detail-toolbar"><button id="back" type="button">一覧に戻る</button><a id="chat" class="button" hidden>会話を開く</a></div>
+        <h3 id="title"></h3><p id="session-meta" class="muted"></p>
+        <section class="current" aria-labelledby="current-title"><h4 id="current-title">現在のコンテキスト</h4><div id="occupancy" class="occupancy">—</div><meter id="meter" min="0" max="100" value="0" aria-label="コンテキスト使用率" hidden></meter><p id="context-numbers"></p><p id="context-source" class="muted"></p></section>
+        <section id="analysis" class="analysis" aria-labelledby="analysis-heading">
+          <div class="section-heading"><h4 id="analysis-heading">内訳と削減の手がかり</h4><button id="analysis-refresh" type="button">再解析</button></div>
+          <p id="analysis-status" role="status" class="muted">実行記録を確認します。</p>
+          <div id="analysis-content" hidden>
+            <div class="analysis-controls"><label for="analysis-step">記録時点<select id="analysis-step"><option value="latest">最新</option></select></label><p id="analysis-total"></p></div>
+            <p id="analysis-scope" class="muted"></p>
+            <div id="composition" class="composition" aria-hidden="true"></div><div id="categories" class="categories"></div>
+            <details class="coverage"><summary>計測範囲・推定値・取得できない項目</summary><p id="precision"></p><p id="unknown"></p><p id="compaction-warning"></p></details>
+            <h4 class="subheading">削減候補</h4><ol id="recommendations"></ol>
+            <div class="section-heading"><h4>大きい項目</h4><span id="item-count" class="muted"></span></div>
+            <div class="item-filters"><label for="analysis-category">分類<select id="analysis-category"><option value="">すべて</option></select></label><label for="analysis-search">項目の内容を検索<input id="analysis-search" type="search" maxlength="200" placeholder="ツール名・本文の語句"></label></div>
+            <div id="analysis-items"></div>
+            <details><summary>ツール別の出力量</summary><div class="table-wrap"><table><thead><tr><th>ツール</th><th>呼出</th><th>出力文字数</th><th>引数文字数</th></tr></thead><tbody id="analysis-tools"></tbody></table></div></details>
+            <details><summary>増えた時点・圧縮イベント</summary><p class="muted">記録テキストの増減。行を選ぶと、その時点の内訳・項目を表示します。</p><div class="table-wrap"><table><thead><tr><th>記録時点</th><th>文字量</th><th>増減</th><th>最も増えた分類</th></tr></thead><tbody id="analysis-steps"></tbody></table></div><ul id="analysis-events"></ul></details>
+          </div>
+        </section>
+        <section class="usage" aria-labelledby="usage-title"><h4 id="usage-title">セッションの累計トークン</h4><dl><div><dt>入力</dt><dd id="input">—</dd></div><div><dt>キャッシュ入力</dt><dd id="cached">—</dd></div><div><dt>出力</dt><dd id="output">—</dd></div></dl><p class="muted">xangiが報告する累計値です。キャッシュ入力は入力と重なる場合があるため、合算しません。</p></section>
+        <section class="trend" aria-labelledby="trend-title"><div class="section-heading"><h4 id="trend-title">コンテキストの推移</h4><label for="days">期間<select id="days"><option value="1">24時間</option><option value="7" selected>7日</option><option value="30">30日</option></select></label></div><p id="trend-note" class="muted"></p><div id="chart"></div><details><summary>観測値を表で見る</summary><div class="table-wrap"><table><caption class="sr-only">コンテキスト使用量の観測値</caption><thead><tr><th scope="col">観測時刻</th><th scope="col">使用量</th><th scope="col">上限</th><th scope="col">使用率</th></tr></thead><tbody id="observations"></tbody></table></div></details></section>
+      </div>
+    </section>
+  </div>
+  </section>
+  <footer><p>使用量はxangiの報告値、内訳は選択したローカル実行記録の解析です。本文をDBへ複製せず、解析のためのモデル呼び出しは行いません。</p></footer>
+</main>
+<dialog id="item-dialog"><div class="section-heading"><h3 id="item-title">項目の内容</h3><button id="item-close" type="button">閉じる</button></div><p id="item-size" class="muted"></p><pre id="item-body"></pre></dialog>
+</body></html>
