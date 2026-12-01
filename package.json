@@ -1,0 +1,17 @@
+{
+  "name": "xangi-context",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "uv run --no-project scripts/browser.py",
+    "build": "node scripts/build.mjs"
+  }
+}

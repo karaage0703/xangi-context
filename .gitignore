@@ -1,0 +1,6 @@
+node_modules/
+.state/
+.xangi-context/
+public/index.html
+*.sqlite*
+artifacts/
