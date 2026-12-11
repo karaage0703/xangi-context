@@ -65,7 +65,7 @@ test('model overview keeps unpriced models beyond the first fifty rows',()=>{
 test('macro store is idempotent, separates models and workspaces, filters by activity and retains unknown skill size',()=>{
   const store=openMacroStore(':memory:');
   try{
-    const entry={provider:'p1',sessionId:'s1',workspace:'project-a',agent:'sample-assistant',platform:'web'};
+    const entry={provider:'p1',sessionId:'s1',workspace:'project-a',agent:'bolt',platform:'web'};
     const result={usage:[{day:'2026-11-08',model:'alpha',input:1000,output:100,cached:500,cacheInput:1000,cacheKnown:1,requests:1}],activity:[{day:'2026-11-08',model:'alpha',kind:'skill',name:'example',calls:1,chars:0,estimatedTokens:0,known:0}]};
     store.replace(entry,'one',result);store.replace(entry,'two',result);
     const data=store.overview({period:'7'},Date.parse('2026-11-08T01:00:00Z'));
