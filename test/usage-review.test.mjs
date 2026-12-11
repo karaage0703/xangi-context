@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {openMacroStore} from '../lib/macro-store.mjs';
 const now=Date.parse('2026-11-12T05:00:00Z');
 const usage=(day,input,model='gpt-6.1-sol',extra={})=>({day,input,output:0,model,cached:0,cacheInput:input,cacheKnown:1,requests:1,...extra});
-function put(store,id,rows,extra={}){store.replace({provider:id,sessionId:id,workspace:'work',agent:'sample-assistant',agentName:'サンプル担当',channel:'dev',channelName:'開発',platform:'web',title:id,...extra},'fixture',{usage:rows,activity:[]});}
+function put(store,id,rows,extra={}){store.replace({provider:id,sessionId:id,workspace:'work',agent:'bolt',agentName:'ボルト',channel:'dev',channelName:'開発',platform:'web',title:id,...extra},'fixture',{usage:rows,activity:[]});}
 
 test('equal JST calendar windows and filtered comparisons use recorded usage, with unknown/zero baselines kept distinct',()=>{
   const store=openMacroStore(':memory:');try{
@@ -15,7 +15,7 @@ test('equal JST calendar windows and filtered comparisons use recorded usage, wi
     assert.ok(Math.abs(result.comparison.current.usd-result.cost.usd)<1e-10);
     const filtered=store.overview({period:'7',channel:'dev'},now);
     assert.equal(filtered.comparison.current.total,200);assert.equal(filtered.comparison.previous.total,100);
-    assert.equal(filtered.comparison.changes.channel.length,1);assert.equal(filtered.comparison.changes.agent[0].label,'サンプル担当');
+    assert.equal(filtered.comparison.changes.channel.length,1);assert.equal(filtered.comparison.changes.agent[0].label,'ボルト');
     const today=store.overview({period:'1',model:'gpt-6.1-sol'},now).comparison;
     assert.equal(today.from,'2026-11-11');assert.equal(today.previous.total,700);assert.equal(today.current.total,200);
     const day=store.overview({period:'all',day:'2026-11-05'},now).comparison;

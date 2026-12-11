@@ -30,7 +30,7 @@ test('composition accumulates observed context sizes across requests, replaces p
 test('composition filters and model details use matching sessions',()=>{
   const store=openMacroStore(':memory:');
   try{
-    const entry={provider:'file:session',sessionId:'session',workspace:'project-alpha',agent:'sample-assistant',agentName:'サンプル担当',platform:'web',source:'file',title:'PR確認',backend:'codex'};
+    const entry={provider:'file:session',sessionId:'session',workspace:'workbench',agent:'bolt',agentName:'ボルト',platform:'web',source:'file',title:'PR確認',backend:'codex'};
     store.replace({...entry,provider:'native',source:'codex'},'native',{usage:[{day:'2026-11-08',model:'gpt-6-sol',input:1000,output:100,cached:0,cacheInput:1000,cacheKnown:1,requests:1}],activity:[],composition:[{day:'2026-11-08',model:'gpt-6-sol',category:'instructions',chars:400,tokens:100,samples:1}]});
     store.replaceTranscript(entry,'file',{usage:[],activity:[]});
     const d=store.overview({period:'all',model:'gpt-6-sol'});
