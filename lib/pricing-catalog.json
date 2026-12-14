@@ -5,6 +5,8 @@
     "source": "https://www.boj.or.jp/statistics/market/forex/fxdaily/fxlist/fx261120.pdf"
   },
   "models": [
+    {"model": "gpt-6.3-astra", "provider": "openai", "input": 8, "cached": 0.4, "output": 40, "checkedAt": "2026-12-14", "source": "https://developers.openai.com/api/docs/models/gpt-6.3-astra"},
+    {"model": "gpt-6.2-astra", "provider": "openai", "input": 8, "cached": 0.4, "output": 40, "checkedAt": "2026-12-14", "source": "https://developers.openai.com/api/docs/models/gpt-6.2-astra"},
     {"model": "gpt-6.2-sol", "provider": "openai", "input": 2, "cached": 0.1, "output": 10, "checkedAt": "2026-11-22", "source": "https://developers.openai.com/api/docs/models/gpt-6.2-sol"},
     {"model": "gpt-6-astra", "provider": "openai", "input": 10, "cached": 1, "output": 50, "checkedAt": "2026-11-08", "source": "https://developers.openai.com/api/docs/pricing"},
     {"model": "gpt-6.1-sol", "provider": "openai", "input": 2, "cached": 0.1, "output": 10, "checkedAt": "2026-11-08", "source": "https://developers.openai.com/api/docs/pricing"},

@@ -34,6 +34,7 @@ def check_model_colors(browser, base):
             {'name': name, 'usd': (len(names) - index) / 100, 'pricedRequests': 1}
             for index, name in enumerate(reversed(names[:12]))
         ]
+        data['cost']['models'].append({'name': 'gpt-unlisted', 'unknownRequests': 3, 'pricedRequests': 0, 'usd': 0})
         segments = [{'name': name, 'amount': 100 - index} for index, name in enumerate(names)]
         data['channelCharts']['tokens'] = [{'name': 'Fixture', 'amount': sum(m['amount'] for m in segments), 'models': segments}]
         route.fulfill(response=response, json=data)
@@ -53,6 +54,7 @@ def check_model_colors(browser, base):
     try:
         page.route('**/api/macro?*', seed_colors)
         page.goto(base + '/api/extensions/xangi-context/ui')
+        expect(page.locator('#pricing-gaps')).to_contain_text('gpt-unlisted（3報告）')
         channel = '#channel-chart'
         model = '#model-cost-chart'
         page.locator('#channel-metric').select_option('tokens')

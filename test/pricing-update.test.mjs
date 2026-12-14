@@ -168,3 +168,32 @@ test('pricing research rejects invalid JSON and still closes the parent session'
   await assert.rejects(task,SyntaxError);
   assert.deepEqual(requests,['/api/sessions','/api/chat','/api/sessions/pricing-session/close']);
 });
+
+test('research rotates missing IDs and reports unresolved gaps even without changes',async()=>{
+  const missing=Array.from({length:51},(_,i)=>'gpt-unlisted-'+i);
+  const dir=mkdtempSync(join(tmpdir(),'context-pricing-gaps-'));
+  const updater=createPricingUpdater({
+    file:join(dir,'prices.json'),
+    observedModels:()=>['private-deployment','gpt-6.3-astra',...missing],
+    research:async({models})=>({
+      models:models.some(row=>row.model===missing[50])?[{...modelRate,model:missing[50]}]:[],
+      exchangeRate:null,
+    }),
+  });
+  try{
+    for(const offset of [0,25]){
+      updater.start();
+      await delay(0);
+      assert.deepEqual(updater.status(),{status:'unchanged',unresolved:missing.slice(offset,offset+25),deferred:26});
+    }
+    updater.start();
+    await delay(0);
+    assert.equal(updater.status().status,'review');
+    assert.deepEqual(updater.status().unresolved,missing.slice(0,24));
+    assert.equal(updater.status().models[0].after.model,missing[50]);
+  }finally{
+    await updater.stop();
+    setPricingCatalog();
+    rmSync(dir,{recursive:true,force:true});
+  }
+});
