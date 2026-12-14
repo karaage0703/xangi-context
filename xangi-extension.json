@@ -3,7 +3,7 @@
   "id": "xangi-context",
   "displayName": "xangi-context",
   "icon": "assets/icon.svg",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "xangiのモデル別・日別使用量と参考コスト、コンテキストを確認します。",
   "entrypoint": "scripts/xangi-extension",
   "runtime": {

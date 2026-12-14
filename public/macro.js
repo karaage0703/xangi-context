@@ -56,6 +56,11 @@
     $('macro-cost').textContent=!data.totals.requests&&data.status.phase!=='ready'?'—':costLabel(c);
     $('macro-local').textContent=data.status.phase==='indexing'&&(data.status.local?.indexed??0)<(data.status.local?.total??0)?'集計中':`${compact(c.localInput+c.localOutput)} tokens / ${fmt(c.localReports)}報告`;
     $('cost-coverage').textContent=`算出済み ${fmt(c.pricedRequests)} / ${fmt(data.totals.requests)}報告${c.unknownRequests?`・単価不明 ${fmt(c.unknownRequests)}報告を除外`:''}。キャッシュ未報告の入力 ${fmt(c.unknownCacheInput)} tokensは通常入力として換算。`;
+    const gaps=c.models.filter(row=>row.unknownRequests>0);
+    $('pricing-gaps').hidden=!gaps.length;
+    $('pricing-gaps').textContent=gaps.length
+      ?'単価未登録（集計範囲内） '+gaps.map(row=>row.name+'（'+fmt(row.unknownRequests)+'報告）').join('、')
+      :'';
     $('cost-source').replaceChildren(document.createTextNode(`単価表更新 ${c.checkedAt} / `));for(const source of c.sources??[{name:'OpenAI公式料金表',url:c.source}]){const link=node('a','',source.name);link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';$('cost-source').append(link,document.createTextNode(' '));}
     table('cost-rates',c.rates.map(r=>({...r,name:r.model==='local-llm'?'ローカルLLM（指定値）':r.model})),[r=>money(r.input),r=>money(r.cached),r=>money(r.output)]);
   }
@@ -256,6 +261,8 @@
       unchanged:'確認できた料金と為替に変更はありませんでした。',
       error:data.message,
     }[data.status]??'';
+    if(data.unresolved?.length)$('pricing-state').textContent+=' 単価を確認できませんでした。対象は '+data.unresolved.join('、')+' です。';
+    if(data.deferred)$('pricing-state').textContent+=' 未登録のうち今回の調査対象外は '+fmt(data.deferred)+' 件です。再調査で順に確認します。';
     if(review){
       const changes=data.models.map(row=>pricingChange(row.after.model,row,rate=>
         `入力 $${rate.input} ／ キャッシュ $${rate.cached} ／ 出力 $${rate.output}`));

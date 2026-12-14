@@ -21,6 +21,11 @@ test('reference prices discount cached input once; unknown aliases stay unknown;
   const r={model:'gpt-6.1-sol',backend:'codex',input:1000000,output:100000,cached:800000};
   assert.ok(Math.abs(referenceCost(r)-1.48)<1e-12);
   assert.ok(Math.abs(referenceCost({...r,model:'gpt-6.2-sol'})-1.48)<1e-12);
+  for(const model of ['gpt-6.3-astra','gpt-6.2-astra']){
+    const {input,cached,output}=rateFor(model,'codex');
+    assert.deepEqual([input,cached,output],[8,.4,40]);
+    assert.equal(referenceCost({...r,model}),5.92);
+  }
   assert.equal(referenceCost({...r,model:'qwen'}),null);
   assert.equal(referenceCost({...r,model:'gpt-6.1-sol-unknown'}),null);
   assert.equal(referenceCost({...r,backend:'local-llm'}),0);
