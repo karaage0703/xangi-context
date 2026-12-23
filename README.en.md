@@ -10,11 +10,9 @@ An extension for visualizing [xangi](https://github.com/karaage0703/xangi) token
 
 ## Features
 
-- Compare usage and cache-aware reference costs in Japanese yen by day, model, channel, agent and workspace
-- Compare equal calendar periods and rank conversations by usage to open the relevant session
-- Check usage coverage and update time, with skill and tool session filters
-- Analyze recorded Codex context and retained output, with evidence-based reduction candidates
-- Distinguish missing and estimated data; local LLM reference costs are zero
+- Compare token usage and estimated costs across periods and models.
+- See what fills the initial Codex context and how much of the window it uses.
+- Find high-usage conversations and identify ways to reduce token usage.
 
 ## Setup
 
@@ -29,9 +27,9 @@ See [setup](XANGI_SETUP.en.md) for registration and startup.
 
 ## Documentation
 
-- [Usage](docs/en/usage.md)
-- [Design](docs/en/design.md)
-- [Development and verification (Japanese)](docs/development.md)
+- [Usage and context analysis](docs/en/usage.md)
+- [Reference costs and reduction candidates](docs/en/cost.md)
+- [Design and development](docs/en/design.md)
 
 An independent implementation inspired by [dsh-context](https://github.com/bowenliang123/dsh-context).
 

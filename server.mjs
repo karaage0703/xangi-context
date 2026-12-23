@@ -63,9 +63,11 @@ export function createContextServer({store, collector, token, macro, pricingUpda
         return res.end(body);
       }
       if(path==='/api/macro'){
-        const filters=Object.fromEntries(['period','day','model','workspace','agent','tool','skill','channel','backend'].map(key=>[key,url.searchParams.get(key)??'']));
+        const filters=Object.fromEntries(['period','day','endDay','model','workspace','agent','tool','skill','channel','backend'].map(key=>[key,url.searchParams.get(key)??'']));
         filters.period||='7';
-        if([...url.searchParams.keys()].some(key=>!Object.hasOwn(filters,key))||!['1','7','30','90','all'].includes(filters.period)||Object.values(filters).some(value=>value.length>150)||filters.day&&(!/^\d{4}-\d{2}-\d{2}$/.test(filters.day)||Number.isNaN(Date.parse(filters.day))||new Date(filters.day).toISOString().slice(0,10)!==filters.day))return send(400,{error:'集計条件が不正です'});
+        const invalidDate=value=>value&&(!/^\d{4}-\d{2}-\d{2}$/.test(value)||Number.isNaN(Date.parse(value))||new Date(value).toISOString().slice(0,10)!==value);
+        const invalidRange=invalidDate(filters.day)||invalidDate(filters.endDay)||(filters.endDay&&(!filters.day||filters.endDay<filters.day));
+        if([...url.searchParams.keys()].some(key=>!Object.hasOwn(filters,key))||!['1','7','30','90','all'].includes(filters.period)||Object.values(filters).some(value=>value.length>150)||invalidRange)return send(400,{error:'集計条件が不正です'});
         return send(200,{...(macro?macro.overview(filters):{status:{phase:'unconfigured',reason:'全体集計が未設定です'}}),connection:{...collector.status},pricingUpdate:!!(token&&pricingUpdater?.researchAvailable)});
       }
       if (path === '/api/overview') {

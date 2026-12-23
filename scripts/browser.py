@@ -106,6 +106,28 @@ try:
         expect(page.locator('#macro-local')).to_contain_text('2200 tokens')
         expect(page.locator('#cost-target')).to_have_count(0)
         expect(page.locator('#cost-result')).to_have_count(0)
+        expect(page.locator("#initial-context")).to_contain_text("12.5%")
+        for label in ["モデル基本指示 約400 （61.5%）", "AGENTS.md 約60 （9.2%）", "スキル 約40 （6.2%）", "xangi追加分 約30", "ユーザー本文 約20", "Codex追加指示 約100", "ツール定義 未計測"]:
+            expect(page.locator("#initial-context")).to_contain_text(label)
+        expect(page.locator(".initial-bar > span")).to_have_count(6)
+        page.locator("#initial-panel").screenshot(path=artifacts / "initial.png")
+        toggle=page.locator("#initial-context summary").first
+        breakdown=page.locator(".initial-grid").first
+        expect(breakdown).to_be_hidden()
+        toggle.press("Enter")
+        expect(breakdown).to_be_visible()
+        expect(breakdown.locator('dd')).to_have_text(['約45','約30','約10','約8','約7','約20','約7','約3'])
+        page.locator("#initial-panel").screenshot(path=artifacts / "details.png")
+        toggle.click()
+        expect(breakdown).to_be_hidden()
+        page.set_viewport_size({"width": 390, "height": 844})
+        toggle.click()
+        expect(breakdown).to_be_visible()
+        assert page.locator("#initial-panel").evaluate("el => el.scrollWidth <= el.clientWidth")
+        page.locator("#initial-panel").screenshot(path=artifacts / "initial-mobile.png")
+        toggle.click()
+        expect(breakdown).to_be_hidden()
+        page.set_viewport_size({"width": 1440, "height": 1000})
         expect(page.locator('#macro-composition svg')).to_be_visible()
         expect(page.locator('#macro-composition')).to_contain_text('25.0%')
         expect(page.locator('#qwen-services')).to_have_count(0)
@@ -265,7 +287,26 @@ try:
         page.locator('#macro-day').fill(yesterday)
         page.locator('#macro-day').dispatch_event('change')
         expect(page.locator('#macro-total')).to_have_attribute('title','550')
+        page.locator('#macro-end').fill(datetime.now(ZoneInfo('Asia/Tokyo')).date().isoformat())
+        expect(page.locator('#macro-total')).to_have_attribute('title','7,050')
+        expect(page.locator('#comparison-note')).to_contain_text('各2日')
+        for width in (320, 390, 430):
+            page.set_viewport_size({'width':width,'height':844})
+            filters = page.locator('.macro-filters')
+            boxes = filters.locator('select,input,button').evaluate_all(
+                '(items)=>items.map(item=>item.getBoundingClientRect().toJSON())')
+            period, start, end, clear, drill = boxes
+            assert all(b['left'] >= 0 and b['right'] <= width and b['height'] >= 44 for b in boxes)
+            assert period['bottom'] <= start['top'] and end['bottom'] <= clear['top']
+            if width >= 360:
+                assert start['top'] == end['top'] and start['right'] < end['left']
+                assert clear['top'] == drill['top'] and clear['right'] < drill['left']
+            else:
+                assert start['bottom'] < end['top'] and clear['bottom'] < drill['top']
+            filters.screenshot(path=artifacts / f'filters-{width}.png')
+        page.set_viewport_size({'width':1440,'height':1000})
         page.locator('#macro-period').select_option('1')
+        expect(page.locator('#macro-end')).to_be_disabled()
         expect(page.locator('#macro-total')).to_have_attribute('title','6,500')
         expect(page.locator('#comparison-note')).to_contain_text('各1日')
         expect(page.locator('#comparison-totals')).to_contain_text('+5,950')

@@ -70,3 +70,13 @@ test('ranking is deterministic and capped at fifty while totals cover every matc
     assert.equal(store.overview({period:'7'},Date.parse('2027-01-01T00:00:00Z')).comparison.from,'2026-12-19');
   }finally{store.close();}
 });
+
+test('custom dates include both JST endpoints and compare the preceding five days',()=>{
+  const store=openMacroStore(':memory:');try{
+    put(store,'a',[2,3,7,8].map(d=>usage('2026-11-0'+d,d)));
+    const r=store.overview({period:'all',day:'2026-11-03',endDay:'2026-11-07'},now);
+    assert.equal(r.totals.input,10);
+    assert.equal(r.comparison.from,'2026-10-29');
+    assert.equal(r.comparison.previous.total,2);
+  }finally{store.close();}
+});

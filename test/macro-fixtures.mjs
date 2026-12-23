@@ -2,6 +2,8 @@ import {dayOf} from '../lib/macro-events.mjs';
 export function seedMacro(store,now=Date.now()){
   const today=dayOf(now),yesterday=dayOf(now-86400000);
   store.replace({provider:'fixture-a',sessionId:'session-a',title:'設計メモと実装方針',workspace:'workbench',agent:'00000000-0000-4000-8000-000000000001',agentName:'ボルト',channel:'discord:dev',channelName:'Discord / #開発',platform:'web'},'a',{
+    initial:{day:today,model:"gpt-6.1-sol",input:1000,capacity:8000,base:400,instructions:100,definitions:0,agents:60,skills:40,xangi:30,user:20,
+      toolsGuide:45,multiAgent:30,environment:10,permissions:8,otherRules:7,xangiSystem:20,conversation:7,suggestions:3},
     usage:[{day:today,model:'gpt-6.1-sol',input:1000,output:100,cached:500,cacheInput:1000,cacheKnown:1,requests:1},{day:yesterday,model:'gpt-6.1-sol',input:500,output:50,cached:200,cacheInput:500,cacheKnown:1,requests:1}],
     composition:[{day:today,model:'gpt-6.1-sol',category:'instructions',chars:2000,tokens:500,samples:2},{day:today,model:'gpt-6.1-sol',category:'tool_results',chars:6000,tokens:1500,samples:2}],
     activity:[{day:today,model:'gpt-6.1-sol',kind:'tool',name:'functions.exec',calls:2,chars:200,estimatedTokens:50,known:1},{day:today,model:'gpt-6.1-sol',kind:'tool-output',name:'functions.exec',calls:0,chars:2000,estimatedTokens:500,known:1},{day:today,model:'gpt-6.1-sol',kind:'skill',name:'xs-dev-workflow',calls:2,chars:600,estimatedTokens:150,known:2},{day:today,model:'gpt-6.1-sol',kind:'skill-context',name:'xs-dev-workflow',calls:3,chars:1800,estimatedTokens:450,known:3},{day:today,model:'gpt-6.1-sol',kind:'command',name:'git',calls:2,chars:0,estimatedTokens:0,known:0}],
