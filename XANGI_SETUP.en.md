@@ -56,7 +56,7 @@ Set credentials through the host environment. A remote host URL provides session
 
 ## Troubleshooting
 
-Check Web Chat, the selected instance, and the supported API version. On a collection failure, the extension reconnects and keeps the latest successful snapshot. See [Usage](docs/en/usage.md) and [Design](docs/en/design.md) for coverage and storage behavior.
+Check Web Chat, the selected instance, and the supported API version. On a collection failure, the extension reconnects and keeps the latest successful snapshot. See [Usage](docs/en/usage.md), [Reference costs](docs/en/cost.md) and [Design](docs/en/design.md) for coverage, pricing and storage behavior.
 
 ## Aggregate review skill
 

@@ -1,8 +1,53 @@
 日本語 | [English](en/design.md)
 
-# 設計
+# 設計・開発
 
-画面の方針は[UIデザイン](ui-design.md)、操作は[使い方](usage.md)を参照してください。
+[使い方](usage.md) · [参考コスト](cost.md) · [開発・検証](#開発と検証)
+
+## 収集と保存
+
+`collector.mjs`が親xangiの読み取りAPIからセッションを段階取得し、SSEで更新します。初回と1日ごとに全件照合、5分ごとに差分取得を行います。取得失敗時は最後の正常値を保持し、全件照合が終わるまで保存済みセッションを除去しません。
+
+現在値と観測履歴はSQLiteへ保存します。推移は最大30日・100,000観測で、画面は期間内の最新500観測を表示します。保存先はinstanceごとに分離し、ディレクトリ0700・DB0600で作成します。本文・ツール引数や出力・認証情報は保存しません。
+
+## 全体集計
+
+`macro-service.mjs`がWorkerを管理し、`macro-worker.mjs`が登録された非secret会話の実行記録を読みます。台帳128MiB・記録64MiBを上限とし、ファイルの更新時刻・サイズ・解析版で再読込を判定します。
+
+`macro-events.mjs`はCodexの日時付きusageとスキル・ツール・コマンド候補を集計します。`transcript-events.mjs`は各backendの共通usageを読みます。Codexはnative記録を優先し、共通記録へ重複加算しません。backend・モデルは実行証跡を使い、現在の設定から過去分を補いません。
+
+`macro-store.mjs`は会話単位で集計をtransaction置換します。日別・モデル別usage、活動量、記録上の構成を `macro-v3.sqlite` へ保存します。WorkerとHTTPサーバーはWAL接続を使用します。
+
+`GET /api/macro`はperiod・day・endDay・model・workspace・agent・channel・backend・tool・skillで絞り込みます。費用、期間比較、会話ランキング、取得範囲は同一の読取snapshotから返します。ツール・スキル条件は利用会話の抽出であり、会話usageの因果配賦ではありません。
+
+`pricing-catalog.json`の単価と報告cache量から参考費用を計算し、画面で同じカタログの為替を使って円表示します。`skill-costs.mjs`はスキル本文の入力単価換算と利用会話全体の費用を分けます。計算条件は[参考コスト](cost.md)を参照してください。
+
+## 構成と個別解析
+
+`composition.mjs`はテキストの大きさと固定指示のdigestを追跡し、報告時点のカテゴリ別サイズを合算します。圧縮の置換履歴があれば再構成し、なければ見えるサマリー以後を扱います。
+
+`analysis-source.mjs`は選択した会話と一致するprovider ID・cwdのCodex記録を照合します。secret・曖昧な対応・上限超過は解析しません。`analysis.mjs`は分類・項目・削減候補・記録時点を返します。本文はメモリだけで扱い、選択時点に属する項目を認証付きAPIで返します。
+
+## 接続とUI
+
+schemaVersion 2のmanaged-httpで起動し、loopbackの自動ポートとBearer認証を使います。管理用の入口は `serve --workspace <path>` を受け付け、親stdinのEOFとsignalで終了します。UIは自己完結HTMLへbuildし、親のproxy/CSPに対応します。health は UI を読める状態を `ready`、使用量取得元の状態を `sourceState` で返します。ブラウザへ認証値を渡さず、使用量APIは読み取り専用です。管理起動時の料金表の調査・適用・破棄には認証付きPOSTを使います。
+
+料金表の調査は、利用者がボタンを押したときに、親 xangi の既定エージェントへ専用 Web セッションで依頼します。公開の一次資料を確認して JSON で返すよう依頼し、拡張側でモデル ID、単価、日付、出典を検証します。調査の制限時間は3分です。成功・失敗・拡張停止時は専用セッションの終了を要求します。変更案の適用は画面で別途行います。
+
+## UIデザイン
+
+xangiと共通の配色・テーマ・フォーカスを使い、数値と確認先が分かる表示にします。
+
+- 全体: 期間を選ぶ→比較やランキングを確認→モデル・担当等で絞る→会話を開く。
+- セッション: 検索・並べ替え→使用量と内訳を確認→一覧へ戻る。モバイルでは検索条件を維持する。
+- 日別・モデル・チャンネル・担当・ワークスペースはグラフと表を併記する。棒はモデルで色分けし、上位以外も残り合計に含める。同じ集計内のモデルは各グラフ・指標・凡例で色をそろえる。
+- 未取得と0、現在の占有量と累計、usageと推定保持量を分ける。数値の分母・対象期間・取得範囲を近くに示す。
+- 表は領域内でスクロールし、画面全体の横はみ出しを避ける。モバイルの棒には数値を併記する。
+- 操作は44px以上、ラベル付きのnative入力とfocus-visibleを使う。端末テーマ・ライト・ダークに対応する。
+- 削減候補は実usageの根拠と条件付きの案を表示し、削減予測額として扱わない。定期更新で開いた候補を閉じない。
+- 項目の本文は選択して開く。コマンド引数やパスを一覧へ転載しない。
+
+既存xangiの操作導線と、[DADSのボタン](https://design.digital.go.jp/dads/components/button/)のラベル・状態・フォーカスを参照します。
 
 ## UIの文字と密度の基準（推奨）
 
@@ -20,32 +65,27 @@ UIの書体はInter、system sans-serif、Noto Sans JP等の日本語fallbackを
 
 PC/スマホ・明暗テーマで、実際のcomputed style、長いラベル、スクロール、フォーカス、入力と戻る操作を確認します。本体の中と単体の両方を確認し、未確認の実機条件を報告します。
 
-## 収集と保存
+## 開発と検証
 
-`collector.mjs`が親xangiの読み取りAPIからセッションを段階取得し、SSEで更新します。初回と1日ごとに全件照合、5分ごとに差分取得を行います。取得失敗時は最後の正常値を保持し、全件照合が終わるまで保存済みセッションを除去しません。
+Node.js 22.13以上とnpm lockfileを使用します。外部npm依存・bundler・AI SDKはありません。
 
-現在値と観測履歴はSQLiteへ保存します。推移は最大30日・100,000観測で、画面は期間内の最新500観測を表示します。保存先はinstanceごとに分離し、ディレクトリ0700・DB0600で作成します。本文・ツール引数や出力・認証情報は保存しません。
+```sh
+npm ci
+npm run check
+npm test
+npm run build
+```
 
-## 全体集計
+`check`はJavaScript構文、`test`は収集・保存・集計・解析・APIを検証します。usageの重複防止、日時・モデル・backend切替、cacheと欠測、スキル読込、圧縮、期間比較、会話ランキングを含みます。`build`はmanifest、起動・更新準備スクリプト、セットアップ文書と版番号の整合性を確認し、CSS・JS込みの `public/index.html` を生成します。
 
-`macro-service.mjs`がWorkerを管理し、`macro-worker.mjs`が登録された非secret会話の実行記録を読みます。台帳128MiB・記録64MiBを上限とし、ファイルの更新時刻・サイズ・解析版で再読込を判定します。
+### ブラウザ検証
 
-`macro-events.mjs`はCodexの日時付きusageとスキル・ツール・コマンド候補を集計します。`transcript-events.mjs`は各backendの共通usageを読みます。Codexはnative記録を優先し、共通記録へ重複加算しません。backend・モデルは実行証跡を使い、現在の設定から過去分を補いません。
+PlaywrightとChromiumがある環境で、build後に実行します。依存の自動インストールは行いません。
 
-`macro-store.mjs`は会話単位で集計をtransaction置換します。日別・モデル別usage、活動量、記録上の構成を `macro-v3.sqlite` へ保存します。WorkerとHTTPサーバーはWAL接続を使用します。
+```sh
+npm run test:browser
+```
 
-`GET /api/macro`はperiod・day・model・workspace・agent・channel・backend・tool・skillで絞り込みます。費用、期間比較、会話ランキング、取得範囲は同一の読取snapshotから返します。ツール・スキル条件は利用会話の抽出であり、会話usageの因果配賦ではありません。
+架空のデータでPC・モバイルの絞り込み→会話選択→解析→戻る操作、期間・テーマ、空・欠測・切断、proxy/CSPを確認します。実際の会話を読みません。fixtureは終了時に停止します。
 
-`pricing-catalog.json`の単価と報告cache量から参考費用を計算し、画面で同じカタログの為替を使って円表示します。`skill-costs.mjs`はスキル本文の入力単価換算と利用会話全体の費用を分けます。計算条件は[参考コスト](cost.md)を参照してください。
-
-## 構成と個別解析
-
-`composition.mjs`はテキストの大きさと固定指示のdigestを追跡し、報告時点のカテゴリ別サイズを合算します。圧縮の置換履歴があれば再構成し、なければ見えるサマリー以後を扱います。
-
-`analysis-source.mjs`は選択した会話と一致するprovider ID・cwdのCodex記録を照合します。secret・曖昧な対応・上限超過は解析しません。`analysis.mjs`は分類・項目・削減候補・記録時点を返します。本文はメモリだけで扱い、選択時点に属する項目を認証付きAPIで返します。
-
-## 接続とUI
-
-schemaVersion 2のmanaged-httpで起動し、loopbackの自動ポートとBearer認証を使います。管理用の入口は `serve --workspace <path>` を受け付け、親stdinのEOFとsignalで終了します。UIは自己完結HTMLへbuildし、親のproxy/CSPに対応します。health は UI を読める状態を `ready`、使用量取得元の状態を `sourceState` で返します。ブラウザへ認証値を渡さず、使用量APIは読み取り専用です。管理起動時の料金表の調査・適用・破棄には認証付きPOSTを使います。
-
-料金表の調査は、利用者がボタンを押したときに、親 xangi の既定エージェントへ専用 Web セッションで依頼します。公開の一次資料を確認して JSON で返すよう依頼し、拡張側でモデル ID、単価、日付、出典を検証します。調査の制限時間は3分です。成功・失敗・拡張停止時は専用セッションの終了を要求します。変更案の適用は画面で別途行います。
+Chromiumの既定は `/snap/bin/chromium`、変更は `CHROMIUM_EXECUTABLE` で指定します。画像と結果は `artifacts/browser/`、変更は `XANGI_CONTEXT_ARTIFACT_DIR` で指定します。

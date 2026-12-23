@@ -25,7 +25,10 @@ test('API requires managed bearer, rejects cross-site/writes, and only serves al
     assert.doesNotMatch(JSON.stringify(overview),/private|PRIVATE|extension-secret/);
     const macro=await(await fetch(base+'/api/macro?model=sample-model',{headers:auth})).json();
     assert.equal(macro.filters.model,'sample-model');
-    assert.deepEqual(Object.keys(macro.filters).sort(),['period','day','model','workspace','agent','tool','skill','channel','backend'].sort());
+    assert.deepEqual(Object.keys(macro.filters).sort(),['period','day','endDay','model','workspace','agent','tool','skill','channel','backend'].sort());
+    for(const query of ['endDay=2026-11-07','day=2026-11-07&endDay=2026-11-03','day=2026-11-03&endDay=2026-11-31']){
+      assert.equal((await fetch(base+'/api/macro?'+query,{headers:auth})).status,400);
+    }
     assert.equal((await fetch(base+'/api/macro?unknown=value',{headers:auth})).status,400);
     assert.equal((await fetch(base+'/api/macro?model='+ 'x'.repeat(151),{headers:auth})).status,400);
     assert.equal((await fetch(base+'/api/sessions/session-a?days=2',{headers:auth})).status,400);

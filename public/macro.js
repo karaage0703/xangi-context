@@ -1,5 +1,5 @@
 (() => {
-  const filters={period:'7',day:'',model:'',workspace:'',agent:'',tool:'',skill:'',channel:'',backend:''};
+  const filters={period:'7',day:'',endDay:'',model:'',workspace:'',agent:'',tool:'',skill:'',channel:'',backend:''};
   let current,sequence=0,pending;
   const modelColors=new Map();
   const modelPalette=[
@@ -72,7 +72,7 @@
     costBars('model-cost-chart',values.map(row=>({...row,models:[row]})),{unit,label:'モデル'});
   }
   function showMacro(){$('macro-view').hidden=false;$('session-view').hidden=true;$('view-macro').setAttribute('aria-pressed','true');$('view-sessions').setAttribute('aria-pressed','false');void load();}
-  function choose(key,value){filters[key]=filters[key]===value?'':value;if(key==='day')$('macro-day').value=filters.day;void load().then(()=>{if(key==='model'&&filters.model){$('model-detail').focus({preventScroll:true});$('model-detail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}});}
+  function choose(key,value){filters[key]=filters[key]===value?'':value;if(key==='day')setDay(filters.day);void load().then(()=>{if(key==='model'&&filters.model){$('model-detail').focus({preventScroll:true});$('model-detail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}});}
   function table(id,rows,columns,key){
     const fragment=document.createDocumentFragment();
     for(const row of rows){
@@ -112,6 +112,87 @@
       for(const value of [fmt(day.input),fmt(day.output),fmt(day.requests),costLabel(costDays.get(day.day))])row.append(node('td','',value));fragment.append(row);
     }
     $('macro-days').replaceChildren(fragment);
+  }
+  function initialDetails(r,id,open){
+    const details=node('details','initial-details');
+    details.dataset.id=id;
+    details.open=open;
+    const summary=node('summary','','Codex・xangi の内訳とツール定義');
+    const grid=node('div','initial-grid');
+    for(const [heading,entries] of [
+      ['Codex追加指示',[
+        ['toolsGuide','利用可能なツールの案内'],['multiAgent','エージェントの役割・連携'],
+        ['environment','作業環境'],['permissions','実行権限'],['otherRules','その他の指示']]],
+      ['xangi追加分',[
+        ['xangiSystem','システム指示'],['conversation','会話情報・履歴など'],['suggestions','返信候補の生成指示']]],
+    ]){
+      const group=node('div'),list=node('dl');
+      for(const [key,label] of entries){
+        list.append(node('dt','',label),node('dd','',r[key]==null?'未集計':'約'+fmt(Math.round(r[key]))));
+      }
+      group.append(node('strong','',heading),list);
+      grid.append(group);
+    }
+    const coverage=r.definitionSamples
+      ? '記録のある '+fmt(r.definitionSamples)+' / '+fmt(r.classified)+' 件の平均は約'+fmt(Math.round(r.measuredDefinitions))+' tokens。'
+      : '記録がなく、使用量は不明です。';
+    details.append(summary,grid,
+      node('p','muted','ツール定義は、ツール名や引数の仕様が dynamic_tools に残った分です。'+coverage+'ツールの案内文は Codex追加指示に含めます。'),
+      node('p','muted','単位は推定 tokens。AGENTS.md は環境情報を除き、スキルは初回の一覧や指示を数えます。識別できない xangi の付加情報はユーザー本文に含まれます。'));
+    return details;
+  }
+  function initialContext(rows=[]){
+    const target=$('initial-context');
+    const expanded=new Set([...target.querySelectorAll('details[open]')].map(el=>el.dataset.id));
+    const focused=target.contains(document.activeElement)?document.activeElement.closest('details')?.dataset.id:null;
+    target.replaceChildren();
+    if(!rows.length){
+      target.append(node('p','muted','選択範囲に初回入力の記録がありません。'));
+      return;
+    }
+    for(const r of rows){
+      const item=node('div','initial-row'),identity=node('div'),usage=node('div');
+      identity.append(node('strong','',r.agentName||r.agent||'不明'),
+        node('div','muted',`${r.workspace} / ${r.model} · ${fmt(r.samples)}件`));
+      const ratio=r.capacity?r.input/r.capacity:null;
+      usage.append(node('strong','',`${fmt(Math.round(r.input))} tokens`),
+        node('span','',ratio===null?' ／ 容量不明':` / ${fmt(r.capacity)} （${(100*ratio).toFixed(1)}%）`));
+      if(ratio!==null){
+        const meter=node('progress');
+        meter.max=r.capacity;meter.value=r.input;
+        meter.setAttribute('aria-label',`${r.agentName||r.agent} のウィンドウ使用率`);
+        usage.append(meter);
+      }
+      const parts=node('div','initial-parts');
+      if(r.classified<r.samples)identity.append(node('div','muted',`内訳を集計済みの記録 ${fmt(r.classified)}件 / ${fmt(r.samples)}件`));
+      const categories=[['base','モデル基本指示'],['agents','AGENTS.md'],['skills','スキル'],['xangi','xangi追加分'],
+        ['user','ユーザー本文'],['instructions','Codex追加指示'],['definitions','ツール定義']];
+      const total=categories.reduce((sum,[key])=>sum+(r[key]||0),0);
+      const bar=node('div','initial-bar');
+      bar.setAttribute('aria-hidden','true');
+      if(total)parts.append(bar);
+      for(const [key,label] of categories){
+        const color='var(--cat-'+key+',var(--accent))';
+        if(r[key]){
+          const segment=node('span');
+          segment.style.flexGrow=r[key];segment.style.background=color;
+          bar.append(segment);
+        }
+        const part=node('span','',label+' ');
+        if(r[key]){
+          const swatch=node('span','composition-swatch');
+          swatch.style.background=color;part.prepend(swatch);
+        }
+        const missing=!r.classified?'未集計':key==='definitions'?(r.definitionSamples?'一部のみ計測':'未計測'):'記録なし';
+        part.append(node('b','',r[key]?`約${fmt(Math.round(r[key]))} （${(100*r[key]/total).toFixed(1)}%）`:missing));
+        parts.append(part);
+      }
+      const id=JSON.stringify([r.agent,r.workspace,r.model,r.capacity]);
+      const details=initialDetails(r,id,expanded.has(id));
+      item.append(identity,usage,parts,details);
+      target.append(item);
+      if(focused===id)details.querySelector('summary').focus({preventScroll:true});
+    }
   }
   function composition(data){
     const fragment=document.createDocumentFragment(),rows=data.composition?.categories??[],total=rows.reduce((n,r)=>n+r.tokens,0);
@@ -203,8 +284,8 @@
     const waiting=!data.totals.requests&&s.phase!=='ready';
 
     for(const [id,value] of [['macro-total',data.totals.total],['macro-input',data.totals.input],['macro-output',data.totals.output],['macro-requests',data.totals.requests]]){$(id).textContent=waiting?'—':compact(value);$(id).title=waiting?'未取得':fmt(value);}
-    $('macro-cache').textContent=`${data.from}〜${data.to}（JST） / ${fmt(data.totals.sessions)}セッション / キャッシュ入力率 ${data.totals.cacheRate===null?'未取得':`${(data.totals.cacheRate*100).toFixed(1)}%`}（報告あり ${fmt(data.totals.cacheKnown)}件）${filters.period==='all'?' / グラフは最新90日':''}`;
-    costs(data);modelChart(data);chart(data);composition(data);modelDetail(data);reviewView(data);
+    $('macro-cache').textContent=`${data.from}〜${data.to}（JST） / ${fmt(data.totals.sessions)}セッション / キャッシュ入力率 ${data.totals.cacheRate===null?'未取得':`${(data.totals.cacheRate*100).toFixed(1)}%`}（報告あり ${fmt(data.totals.cacheKnown)}件）${Date.parse(data.to)-Date.parse(data.from)>=90*86400000?' / グラフは最新90日':''}`;
+    costs(data);modelChart(data);chart(data);initialContext(data.initial);composition(data);modelDetail(data);reviewView(data);
     const modelCosts=new Map((data.cost?.models??[]).map(r=>[r.name,r]));
     table('macro-models',data.models,[r=>fmt(r.input+r.output),r=>fmt(r.requests),r=>`${costLabel(modelCosts.get(r.name))}${modelCosts.get(r.name)?.localReports?'（local含む）':''}`],'model');
     $('composition-note').textContent=`Codex記録 ${fmt(data.composition?.sessions??0)} / 選択範囲 ${fmt(data.totals.sessions)}セッション、${fmt(data.composition?.samples??0)}報告。各報告時点の記録テキストを合算した参考tokensの比率です。課金配賦・公式の送信内訳ではありません。未記録の内部指示・ツール定義・画像・暗号化推論は含めません。`;
@@ -215,7 +296,7 @@
     $('macro-drill').disabled=!data.sessionIds.length;
     const labels={day:'日付',model:'モデル',workspace:'ワークスペース',agent:'エージェント',tool:'ツール利用セッション',skill:'スキル利用セッション',channel:'チャンネル・経路',backend:'バックエンド'};
     const chips=document.createDocumentFragment();
-    for(const [key,label] of Object.entries(labels))if(filters[key]){const list=key==='agent'?data.agents:key==='channel'?data.channels:null,value=list?.find(r=>r.name===filters[key])?.label||filters[key];const button=node('button','filter-chip',`${label}: ${value} ×`);button.type='button';button.addEventListener('click',()=>{filters[key]='';if(key==='day')$('macro-day').value='';void load();});chips.append(button);}
+    for(const [key,label] of Object.entries(labels))if(filters[key]){const list=key==='agent'?data.agents:key==='channel'?data.channels:null,value=list?.find(r=>r.name===filters[key])?.label||(key==='day'&&filters.endDay?filters.day+'〜'+filters.endDay:filters[key]);const button=node('button','filter-chip',`${label}: ${value} ×`);button.type='button';button.addEventListener('click',()=>{filters[key]='';if(key==='day')setDay('');void load();});chips.append(button);}
     $('macro-selection').replaceChildren(chips);$('macro-selection').hidden=!Object.keys(labels).some(k=>filters[k]);
   }
   async function load(){
@@ -307,9 +388,23 @@
   $('macro-metric').addEventListener('change',()=>{if(current)chart(current);});
   $('view-sessions').addEventListener('click',()=>window.openContextSessions(null));
   $('macro-drill').addEventListener('click',()=>window.openContextSessions(current?.sessionIds??[]));
-  $('macro-period').addEventListener('change',()=>{filters.period=$('macro-period').value;filters.day='';$('macro-day').value='';void load();});
-  $('macro-day').addEventListener('change',()=>{filters.day=$('macro-day').value;void load();});
-  $('macro-clear').addEventListener('click',()=>{for(const key of Object.keys(filters))if(key!=='period')filters[key]='';$('macro-day').value='';void load();});
+  function setDay(day,end=''){
+    filters.day=day;
+    filters.endDay=day&&end>=day?end:'';
+    $('macro-day').value=day;
+    $('macro-end').disabled=!day;
+    $('macro-end').min=day;
+    $('macro-end').value=filters.endDay;
+    $('macro-period').value=day?'':filters.period;
+  }
+  $('macro-end').addEventListener('change',()=>{
+    const end=$('macro-end');
+    if(!end.reportValidity()){end.value=filters.endDay;return;}
+    filters.endDay=end.value;void load();
+  });
+  $('macro-period').addEventListener('change',()=>{filters.period=$('macro-period').value;setDay('');void load();});
+  $('macro-day').addEventListener('change',()=>{setDay($('macro-day').value,filters.endDay);void load();});
+  $('macro-clear').addEventListener('click',()=>{for(const key of Object.keys(filters))if(key!=='period')filters[key]='';setDay('');void load();});
   $('refresh').addEventListener('click',()=>{if(!$('macro-view').hidden)void load();});
   let chartWidth=0;new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(width&&width!==chartWidth){chartWidth=width;if(current?.daily)chart(current);}}).observe($('macro-chart'));
   void load();setInterval(()=>{if(!document.hidden&&!$('macro-view').hidden)void load();},15000);

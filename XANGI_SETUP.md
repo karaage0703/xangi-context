@@ -62,7 +62,7 @@ XANGI_CONTEXT_HOST_URL=http://127.0.0.1:18888 npm start
 - `XANGI_CONTEXT_SESSIONS_FILE`: 全体集計・詳細解析に使う親のsessions.jsonを明示する場合のみ。既定は親のDATA_DIR配下、なければworkspace/.xangi/sessions.json
 - `CODEX_HOME`: 詳細解析で読むCodexの保存先。未指定はOSユーザーの~/.codex。対象セッションの記録が同じホストにある必要があります
 
-全backendの使用量は、親と個別接続それぞれの DATA_DIR にある logs/sessions の登録IDと一致するファイルから日時・モデル・usageメタデータを読みます。登録名は親DATA_DIR/project-catalog.jsonの名称だけ、チャンネル名は親xangiの読み取りAPIから解決します。対象と欠測条件は[全体集計](docs/macro.md)、公開単価と比較条件は[参考コスト](docs/cost.md)を参照してください。
+全backendの使用量は、親と個別接続それぞれの DATA_DIR にある logs/sessions の登録IDと一致するファイルから日時・モデル・usageメタデータを読みます。登録名は親DATA_DIR/project-catalog.jsonの名称だけ、チャンネル名は親xangiの読み取りAPIから解決します。対象と欠測条件は[全体集計](docs/usage.md#全体集計)、公開単価と比較条件は[参考コスト](docs/cost.md)を参照してください。
 
 全体集計は親の `sessions.json` と、同じデータディレクトリの `agent-connections/<接続ID>/sessions.json` を起動時に自動検出します。約5分ごとの照合で追加された台帳や使用量を取り込みます。接続ID・チャンネルID・Botトークンを拡張に登録する手順はありません。別ホストのxangiをURLで指定した場合、そのURLから取得できるのはセッション一覧とAPIが返すセッション観測値です。日別の全体集計には、対象インスタンスの台帳と使用量記録を拡張がローカルで読める環境が必要です。
 
